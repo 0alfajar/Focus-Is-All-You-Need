@@ -31,6 +31,8 @@
     .days .today { color: var(--ink); }
     .setup { margin: 0 16px 12px; padding: 12px; border-radius: var(--radius); background: var(--accent-soft); display: grid; gap: 8px; font-size: 13px; }
     .notice { margin: 0 16px 12px; padding: 10px 12px; border-radius: var(--radius); background: var(--accent-soft); font-size: 13px; }
+    .activity { padding: 0 16px 12px; }
+    .activity .btn { width: 100%; }
     footer { display: flex; gap: 8px; padding: 12px 16px 16px; border-top: 1px solid var(--line); }
     footer .btn { flex: 1; }
   </style>
@@ -63,6 +65,10 @@
     <p class="small muted" id="weekEmpty" hidden>No short-form watched in the last 7 days.</p>
     <div class="days" id="days" aria-hidden="true"></div>
   </section>
+
+  <div class="activity">
+    <button class="btn ghost" id="activity" type="button">Browsing activity</button>
+  </div>
 
   <footer>
     <button class="btn ghost" id="guide" type="button">How it works</button>

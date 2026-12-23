@@ -70,6 +70,11 @@ function renderWeek(s) {
   bars.setAttribute("aria-label", `Last 7 days: ${s.week.map((d) => fmt(d.seconds)).join(", ")}. Average ${fmt(avg)} a day.`);
 }
 
+$("activity").addEventListener("click", () => {
+  chrome.tabs.create({ url: chrome.runtime.getURL("pages/activity.html") });
+  window.close();
+});
+
 $("guide").addEventListener("click", () => {
   chrome.tabs.create({ url: chrome.runtime.getURL("pages/guide.html") });
   window.close();

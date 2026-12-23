@@ -1,5 +1,7 @@
 // Service worker: single source of truth for budget, usage, emergency pass and settings.
-// All state lives in chrome.storage.local because MV3 workers can be killed at any time.
+// Persistent state lives in chrome.storage.local because MV3 workers can be killed at any time.
+
+import { registerBrowsingActivity } from "./browsing-activity.js";
 
 // goal: an optional short reminder of what the user wants their time for,
 // shown at the pause and on the block page.
@@ -395,10 +397,15 @@ function serialized(fn) {
   return run;
 }
 
+const browsingHandlers = registerBrowsingActivity(serialized);
+const activityPage = chrome.runtime.getURL("pages/activity.html");
+
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
-  const handler = handlers[msg?.type];
-  if (!handler) return false;
-  serialized(() => handler(msg, sender)).then(sendResponse, (err) =>
+  const type = msg?.type;
+  const group = sender.url === activityPage ? browsingHandlers : handlers;
+  if (!Object.hasOwn(group, type)) return false;
+  const at = Date.now();
+  serialized(() => group[type](msg, sender, at)).then(sendResponse, (err) =>
     sendResponse({ error: String(err?.message ?? err) }),
   );
   return true;
@@ -409,5 +416,8 @@ chrome.runtime.onInstalled.addListener(({ reason }) => {
   if (reason === "install") chrome.tabs.create({ url: chrome.runtime.getURL("pages/welcome.html") });
 });
 chrome.runtime.onStartup.addListener(() => serialized(handlers.getStatus));
-chrome.permissions.onAdded.addListener(() => serialized(async () => syncCustomScripts((await loadState()).settings)));
-chrome.permissions.onRemoved.addListener(() => serialized(async () => syncCustomScripts((await loadState()).settings)));
+function refreshCustomScripts({ origins }) {
+  if (origins?.length) serialized(async () => syncCustomScripts((await loadState()).settings));
+}
+chrome.permissions.onAdded.addListener(refreshCustomScripts);
+chrome.permissions.onRemoved.addListener(refreshCustomScripts);

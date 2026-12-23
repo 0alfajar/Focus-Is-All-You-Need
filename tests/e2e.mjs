@@ -179,6 +179,25 @@ await step("popup: Settings button opens options page", async () => {
   if (!p.isClosed()) await p.close();
 });
 
+await step("browsing activity: opens from the popup and stays off when permission is declined", async () => {
+  const p = await browser.newPage();
+  await p.goto(ext("pages/popup.html"));
+  const opened = browser.waitForTarget((target) => target.url() === ext("pages/activity.html"), { timeout: 5000 });
+  await p.click("#activity");
+  const activity = await (await opened).page();
+  await activity.waitForSelector("#tracking:not([hidden])");
+  assert((await text(activity, "#trackingStatus")) === "Tracking is off", "tracking must start off");
+  assert((await text(activity, ".intro p")).includes("never sent to us or any third party"), "privacy statement is visible");
+  assert(!(await visible(activity, "#report")), "there should be no report before opt-in");
+  // The browser's own permission prompt is outside the page.
+  await activity.evaluate(() => { chrome.permissions.request = async () => false; });
+  await activity.click("#toggleTracking");
+  await activity.waitForSelector("#error:not([hidden])");
+  assert(!(await store.get()).browsingActivity, "declining permission must not create a tracking record");
+  await activity.close();
+  if (!p.isClosed()) await p.close();
+});
+
 // ---------------- Options ----------------
 let opt;
 await step("options: preset button selects and enables Save", async () => {

@@ -31,7 +31,8 @@ Scrolling short videos is mostly habit, not a decision. Willpower in the moment 
 - **Your own sites.** Add any site or path, such as `reddit.com` or `facebook.com/reel`, and choose to block it all day or to limit it with your daily minutes.
 - **Settings that protect you.** Stricter changes apply right away. Looser ones wait 24 hours and can be cancelled. A site added by mistake can be fixed or removed within 10 minutes.
 - **A 7-day view.** The toolbar popup shows time left, the last week, and how often you left early.
-- **Private by design.** No account, no analytics, no network requests. Everything stays in your browser.
+- **Browsing activity.** Opt in from the toolbar popup to see time by site for today or the last 7 days. You can pause tracking or clear the totals at any time.
+- **Private by design.** No account or network requests. Browsing activity is stored only in this browser and is never sent to us or any third party.
 
 ## Install
 
@@ -59,12 +60,16 @@ A visual walkthrough is built into the extension. Open the popup and click **How
 
 ## Privacy and permissions
 
-Settings and usage are stored with `chrome.storage.local` on your device. The extension makes no network requests, and its fonts and icons are bundled.
+Settings and usage are stored with `chrome.storage.local` on your device. The extension makes no network requests, and its fonts and icons are bundled. Browsing activity is off by default. When enabled, the extension stores daily totals by hostname for 7 days. It does not save full URLs, page titles, or incognito activity, and never sends browsing activity to us or any third party.
+
+Browsing activity is measured for the selected HTTP or HTTPS tab in the focused browser window. Time stops when the device locks or Chrome considers it idle after 60 seconds without input. Closing the browser or losing a checkpoint can omit some recent time.
 
 | Permission | Why it's needed |
 | --- | --- |
 | `storage` | Save your settings and today's usage. |
 | `scripting` | Run on sites you add yourself. |
+| `alarms` | Save browsing activity at intervals while tracking is enabled. |
+| Optional `tabs` and `idle` | Identify the selected tab’s hostname and detect when the device is idle. Requested when you enable browsing activity. |
 | Access to youtube.com, instagram.com and tiktok.com | Detect Shorts, Reels and TikTok and show the pause. |
 | Optional access to other sites | Requested only when you add a site, and only for that site. |
 
@@ -87,6 +92,7 @@ The tests load the extension in Chrome for Testing and click through every scree
 extension/
 ├── manifest.json      Manifest V3
 ├── background.js      Service worker: settings, usage, rules, tab handling
+├── browsing-activity.js  Local browsing activity tracking
 ├── content.js         Runs on limited sites: pause screen, timer, block redirect
 ├── pages/             Popup, settings, setup, block page, walkthrough
 ├── shared/            Design tokens (styles.css) and helpers (common.js)
