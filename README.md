@@ -44,6 +44,15 @@ The extension isn't on the Chrome Web Store yet. You can install it in about a m
 
 A two-step setup opens on first install. It works in Chrome and other Chromium browsers such as Edge, Brave and Arc.
 
+### Packaged builds
+
+The [releases page](https://github.com/0alfajar/Focus-Is-All-You-Need/releases) lists automated builds as prereleases once signing is configured. Each has a `.zip` for **Load unpacked** and a signed `.crx`. If your Chromium browser accepts local packages, drag the `.crx` onto `chrome://extensions` and confirm the install. If the browser rejects local packages, use the ZIP installation steps above.
+
+Each new commit on `main` gets a build. The package version uses the manifest version plus a revision derived from the commit’s position on `main`, so later builds can have a higher version without editing the source manifest on every change.
+
+Maintainers must set the GitHub Actions repository secret `CRX_PRIVATE_KEY` to the contents of a Chrome extension signing key in PEM format. If the project has no signing key yet, use **Pack extension** on `chrome://extensions` to generate one. Keep a private backup and reuse the same key, since it determines the extension ID. The workflow publishes only the CRX and ZIP.
+
+
 ## How it works
 
 | When | What happens |

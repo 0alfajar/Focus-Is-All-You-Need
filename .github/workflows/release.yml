@@ -1,0 +1,65 @@
+name: Package extension
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: ${{ !github.event.deleted }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Publish CRX and ZIP prereleases
+        env:
+          BEFORE: ${{ github.event.before }}
+          CRX_PRIVATE_KEY: ${{ secrets.CRX_PRIVATE_KEY }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$CRX_PRIVATE_KEY" ]]; then
+            echo "::error::Set the CRX_PRIVATE_KEY repository secret before publishing signed releases."
+            exit 1
+          fi
+
+          umask 077
+          release_dir=$(mktemp -d "$RUNNER_TEMP/focus-release.XXXXXXXX")
+          trap 'rm -rf "$release_dir"' EXIT
+          export CRX_PRIVATE_KEY_FILE="$release_dir/signing.pem"
+          printf '%s\n' "$CRX_PRIVATE_KEY" > "$CRX_PRIVATE_KEY_FILE"
+          unset CRX_PRIVATE_KEY
+
+          commits="$GITHUB_SHA"
+          if git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            commits=$(git rev-list --first-parent --reverse "$BEFORE..$GITHUB_SHA")
+          fi
+
+          while IFS= read -r commit; do
+            [[ -n "$commit" ]] || continue
+            tag="build-$commit"
+            name="focus-is-all-you-need-${commit:0:12}"
+
+            if is_draft=$(gh release view "$tag" --json isDraft --jq '.isDraft' 2>/dev/null); then
+              [[ "$is_draft" == true ]] || continue
+            else
+              is_draft=false
+            fi
+
+            env -u GH_TOKEN bash scripts/package-extension.sh "$commit" "$release_dir"
+            if [[ "$is_draft" == true ]]; then
+              gh release upload "$tag" "$release_dir/$name.crx" "$release_dir/$name.zip" --clobber
+              gh release edit "$tag" --draft=false
+            else
+              gh release create "$tag" "$release_dir/$name.crx" "$release_dir/$name.zip" \
+                --target "$commit" --prerelease --title "Build ${commit:0:12}" \
+                --notes "Automated build from commit $commit."
+            fi
+          done <<< "$commits"
