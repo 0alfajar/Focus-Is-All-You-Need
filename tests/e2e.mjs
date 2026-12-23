@@ -198,7 +198,7 @@ await step("browsing activity: opens from the popup and stays off when permissio
   if (!p.isClosed()) await p.close();
 });
 
-await step("browsing activity: switches between focused time and tab audio without double-counting", async () => {
+await step("browsing activity: switches between focused browsing and background playback without double-counting", async () => {
   const day = today();
   await store.set({ browsingActivity: {
     enabled: false,
@@ -211,6 +211,8 @@ await step("browsing activity: switches between focused time and tab audio witho
     await page.waitForSelector("#report:not([hidden])");
     assert((await text(page, "#total")) === "2m", "focused browsing total should exclude playback");
     assert(!(await text(page, "#sites")).includes("audio.test"), "focused browsing should exclude audio sites");
+    assert((await text(page, '[data-mode="focused"]')) === "Focused browsing", "focused view label");
+    assert((await text(page, '[data-mode="playback"]')) === "With background playback", "combined view label");
     await page.click('[data-mode="playback"]');
     assert((await text(page, "#total")) === "3m", "the total should add only time that did not overlap");
     assert((await text(page, "#sites")).includes("audio.test"), "the combined view should show the audio site");

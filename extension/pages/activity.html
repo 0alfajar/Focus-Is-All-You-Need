@@ -29,16 +29,16 @@
     <div class="playback" id="playbackSetting" hidden>
       <label for="trackPlayback">
         <input type="checkbox" id="trackPlayback" aria-describedby="playbackHelp" />
-        Track background tab audio
+        Track background playback
       </label>
-      <p class="small muted" id="playbackHelp">Counts audible tabs even if you switch apps or stop interacting. Muted playback is excluded, and tracking stops when your device locks.</p>
+      <p class="small muted" id="playbackHelp">Counts sites playing sound while you’re in another tab or app. Tracking continues while your device is idle and pauses when it locks.</p>
     </div>
     <p class="small error" id="error" role="alert" hidden></p>
 
     <div class="report" id="report" hidden>
       <div class="period" role="group" aria-label="Activity shown">
         <button class="btn ghost" type="button" data-mode="focused" aria-pressed="true">Focused browsing</button>
-        <button class="btn ghost" type="button" data-mode="playback" aria-pressed="false">Browsing + tab audio</button>
+        <button class="btn ghost" type="button" data-mode="playback" aria-pressed="false">With background playback</button>
       </div>
       <section class="week" aria-labelledby="weekTitle">
         <h2 id="weekTitle">Last 7 days</h2>

@@ -73,11 +73,13 @@ function updateReport() {
   }
   const sites = [...siteTotals].sort(([a, aTime], [b, bTime]) => bTime - aTime || a.localeCompare(b));
   const total = selectedDays.reduce((sum, day) => sum + day.total, 0);
-  const label = includePlayback ? "Browsing + tab audio" : "Focused browsing";
-  $("totalLabel").textContent = `${label} ${period === "today" ? "today" : "in the last 7 days"}`;
+  const range = period === "today" ? "today" : "in the last 7 days";
+  $("totalLabel").textContent = includePlayback
+    ? `Time ${range} with background playback`
+    : `Focused browsing ${range}`;
   $("overlapNote").hidden = !(includePlayback && total);
   $("empty").textContent = includePlayback && !activity.playbackEnabled
-    ? "No activity for this period. Turn on background tab audio to start recording it."
+    ? "No activity for this period. Turn on background playback to start recording it."
     : "No browsing activity recorded for this period.";
   $("total").textContent = duration(total);
   $("empty").hidden = total !== 0;
@@ -107,7 +109,7 @@ function render() {
   $("tracking").hidden = false;
   $("trackingStatus").textContent = enabled ? "Tracking is on" : hasPermission ? "Tracking is paused" : "Tracking is off";
   $("trackingHelp").textContent = hasPermission
-    ? "Time counts for the selected tab while the browser is focused and your device is active."
+    ? "Focused browsing counts time on the selected tab while the browser is focused and your device is active."
     : "Allow tab and idle access to measure how much time you spend on each site.";
   $("toggleTracking").textContent = enabled ? "Pause tracking" : hasPermission ? "Resume tracking" : "Enable tracking";
   $("toggleTracking").disabled = busy;
