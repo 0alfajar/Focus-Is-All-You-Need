@@ -1,11 +1,13 @@
 const $ = (id) => document.getElementById(id);
 const periods = [...document.querySelectorAll("[data-period]")];
+const modes = [...document.querySelectorAll("[data-mode]")];
 const permission = { permissions: ["tabs", "idle"] };
 const dayFormat = new Intl.DateTimeFormat(undefined, { weekday: "short" });
 const fullDateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "full" });
 
 let activity;
 let period = "today";
+let mode = "focused";
 let busy = false;
 
 function duration(ms, short = false) {
@@ -21,14 +23,26 @@ function duration(ms, short = false) {
 }
 
 function updateReport() {
-  const days = activity.days.map(({ date, sites }) => ({
-    date: new Date(`${date}T12:00:00`),
-    sites,
-    total: Object.values(sites).reduce((sum, time) => sum + time, 0),
-  }));
-  const totalForWeek = days.reduce((sum, day) => sum + day.total, 0);
-  $("report").hidden = !(activity.hasPermission || totalForWeek);
-  $("clearData").disabled = !totalForWeek || busy;
+  const includePlayback = mode === "playback";
+  const days = activity.days.map(({ date, sites, playback }) => {
+    const focused = Object.values(sites).reduce((sum, time) => sum + time, 0);
+    const timeBySite = new Map(Object.entries(sites));
+    if (includePlayback) {
+      for (const [site, time] of Object.entries(playback.sites)) {
+        timeBySite.set(site, (timeBySite.get(site) ?? 0) + time);
+      }
+    }
+    return {
+      date: new Date(`${date}T12:00:00`),
+      sites: timeBySite,
+      total: focused + (includePlayback ? playback.additionalMs : 0),
+      hasData: focused > 0 || playback.additionalMs > 0,
+    };
+  });
+  const hasData = days.some((day) => day.hasData);
+  $("report").hidden = !(activity.hasPermission || hasData);
+  $("clearData").disabled = !hasData || busy;
+  for (const button of modes) button.setAttribute("aria-pressed", String(button.dataset.mode === mode));
 
   const max = Math.max(1, ...days.map((day) => day.total));
   $("days").replaceChildren(...days.map(({ date, total }, i) => {
@@ -51,14 +65,20 @@ function updateReport() {
   }));
 
   const siteTotals = new Map();
-  for (const day of period === "today" ? days.slice(-1) : days) {
-    for (const [site, time] of Object.entries(day.sites)) {
+  const selectedDays = period === "today" ? days.slice(-1) : days;
+  for (const day of selectedDays) {
+    for (const [site, time] of day.sites) {
       siteTotals.set(site, (siteTotals.get(site) ?? 0) + time);
     }
   }
   const sites = [...siteTotals].sort(([a, aTime], [b, bTime]) => bTime - aTime || a.localeCompare(b));
-  const total = sites.reduce((sum, [, time]) => sum + time, 0);
-  $("totalLabel").textContent = period === "today" ? "Active browsing today" : "Active browsing in the last 7 days";
+  const total = selectedDays.reduce((sum, day) => sum + day.total, 0);
+  const label = includePlayback ? "Browsing + tab audio" : "Focused browsing";
+  $("totalLabel").textContent = `${label} ${period === "today" ? "today" : "in the last 7 days"}`;
+  $("overlapNote").hidden = !(includePlayback && total);
+  $("empty").textContent = includePlayback && !activity.playbackEnabled
+    ? "No activity for this period. Turn on background tab audio to start recording it."
+    : "No browsing activity recorded for this period.";
   $("total").textContent = duration(total);
   $("empty").hidden = total !== 0;
 
@@ -91,6 +111,9 @@ function render() {
     : "Allow tab and idle access to measure how much time you spend on each site.";
   $("toggleTracking").textContent = enabled ? "Pause tracking" : hasPermission ? "Resume tracking" : "Enable tracking";
   $("toggleTracking").disabled = busy;
+  $("playbackSetting").hidden = !hasPermission;
+  $("trackPlayback").checked = activity.playbackEnabled;
+  $("trackPlayback").disabled = busy;
   updateReport();
 }
 
@@ -106,6 +129,7 @@ async function run(action) {
   $("error").hidden = true;
   $("toggleTracking").disabled = true;
   $("clearData").disabled = true;
+  $("trackPlayback").disabled = true;
   try {
     await action();
   } catch {
@@ -126,6 +150,19 @@ $("toggleTracking").addEventListener("click", () => run(async () => {
   }
   await request({ type: "setBrowsingTracking", enabled });
 }));
+
+$("trackPlayback").addEventListener("change", () => run(async () => {
+  const enabled = $("trackPlayback").checked;
+  await request({ type: "setBrowsingPlayback", enabled });
+  if (activity.playbackEnabled) mode = "playback";
+}));
+
+for (const button of modes) {
+  button.addEventListener("click", () => {
+    mode = button.dataset.mode;
+    updateReport();
+  });
+}
 
 for (const button of periods) {
   button.addEventListener("click", () => {

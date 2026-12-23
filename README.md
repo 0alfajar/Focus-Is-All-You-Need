@@ -31,7 +31,7 @@ Scrolling short videos is mostly habit, not a decision. Willpower in the moment 
 - **Your own sites.** Add any site or path, such as `reddit.com` or `facebook.com/reel`, and choose to block it all day or to limit it with your daily minutes.
 - **Settings that protect you.** Stricter changes apply right away. Looser ones wait 24 hours and can be cancelled. A site added by mistake can be fixed or removed within 10 minutes.
 - **A 7-day view.** The toolbar popup shows time left, the last week, and how often you left early.
-- **Browsing activity.** Opt in from the toolbar popup to see time by site for today or the last 7 days. You can pause tracking or clear the totals at any time.
+- **Browsing activity.** Opt in from the toolbar popup to see time by site for today or the last 7 days. You can also opt in to counting background tab audio. You can pause tracking or clear the totals at any time.
 - **Private by design.** No account or network requests. Browsing activity is stored only in this browser and is never sent to us or any third party.
 
 ## Install
@@ -62,7 +62,11 @@ A visual walkthrough is built into the extension. Open the popup and click **How
 
 Settings and usage are stored with `chrome.storage.local` on your device. The extension makes no network requests, and its fonts and icons are bundled. Browsing activity is off by default. When enabled, the extension stores daily totals by hostname for 7 days. It does not save full URLs, page titles, or incognito activity, and never sends browsing activity to us or any third party.
 
-Browsing activity is measured for the selected HTTP or HTTPS tab in the focused browser window. Time stops when the device locks or Chrome considers it idle after 60 seconds without input. Closing the browser or losing a checkpoint can omit some recent time.
+**Focused browsing** measures time on the selected HTTP or HTTPS tab in the focused browser window. It pauses after 60 seconds without input or when you switch away from the browser.
+
+**Browsing + tab audio** includes sites on audible, unmuted tabs when you opt in to **Track background tab audio**. Audible tabs count while you use another app or leave the device idle. This measures Chrome’s audible-tab signal. Muted and silent playback is excluded. Site times can overlap, and the total counts each minute once.
+
+Both views pause tracking when the device locks. Closing the browser or losing a checkpoint can omit some recent time.
 
 | Permission | Why it's needed |
 | --- | --- |

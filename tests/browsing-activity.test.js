@@ -23,15 +23,22 @@ test("browsing activity only records eligible foreground time and clears atomica
   let now = new Date(2025, 0, 7, 23, 59, 55).getTime();
   t.mock.method(Date, "now", () => now);
   let granted = false;
-  let active = true;
+  let idleState = "active";
+  let audibleTabs = [];
   let focused = true;
   let tab = { url: "https://example.test/path?q=private", incognito: false };
   let alarm;
   const chrome = {
     storage: { local: storage(), session: storage() },
     permissions: { contains: async () => granted, onRemoved: event() },
-    idle: { queryState: async () => active ? "active" : "idle", onStateChanged: event() },
-    tabs: { query: async () => [tab], onActivated: event(), onUpdated: event(), onReplaced: event() },
+    idle: { queryState: async () => idleState, onStateChanged: event() },
+    tabs: {
+      query: async ({ audible }) => audible ? audibleTabs : [tab],
+      onActivated: event(),
+      onUpdated: event(),
+      onReplaced: event(),
+      onRemoved: event(),
+    },
     windows: { getLastFocused: async () => ({ id: 1, focused }), onFocusChanged: event(), WINDOW_ID_NONE: -1 },
     alarms: {
       get: async () => alarm,
@@ -76,9 +83,9 @@ test("browsing activity only records eligible foreground time and clears atomica
     { "example.test": 5_000 },
   ]);
 
-  active = false;
+  idleState = "idle";
   await tick(3_000, () => chrome.idle.onStateChanged.dispatch("idle"));
-  active = true;
+  idleState = "active";
   await tick(30_000, () => chrome.idle.onStateChanged.dispatch("active"));
   focused = false;
   await tick(2_000, () => chrome.windows.onFocusChanged.dispatch(-1));
@@ -115,4 +122,48 @@ test("browsing activity only records eligible foreground time and clears atomica
   assert.equal(Object.keys((await saved()).days).length, 1);
   await state();
   assert.deepEqual((await saved()).days, {});
+
+  await t.test("tab audio is opt-in and overlapping time only extends the total once", async () => {
+    const setPlayback = (enabled) => serialize(() => handlers.setBrowsingPlayback({ enabled }, {}, now));
+    const audio = { url: "https://audio.test/video?private=1" };
+    audibleTabs = [
+      audio,
+      audio,
+      { url: tab.url },
+      { url: "https://radio.test/" },
+      { url: "https://muted.test/", mutedInfo: { muted: true } },
+      { url: "https://incognito.test/", incognito: true },
+    ];
+    granted = true;
+    assert.equal((await setEnabled(true)).playbackEnabled, false);
+    await tick(1_000, () => chrome.alarms.onAlarm.dispatch(alarm));
+    assert.deepEqual((await state()).days.at(-1).playback, { sites: {}, additionalMs: 0 });
+
+    await setPlayback(true);
+    focused = false;
+    await tick(4_000, () => chrome.windows.onFocusChanged.dispatch(-1));
+
+    idleState = "idle";
+    await tick(3_000, () => chrome.idle.onStateChanged.dispatch("idle"));
+    idleState = "locked";
+    await tick(2_000, () => chrome.idle.onStateChanged.dispatch("locked"));
+
+    await tick(10_000, () => chrome.alarms.onAlarm.dispatch(alarm));
+    const day = (await state()).days.at(-1);
+    assert.deepEqual(day.sites, { "other.test": 5_000 });
+    assert.deepEqual(day.playback, {
+      sites: { "audio.test": 9_000, "radio.test": 9_000, "other.test": 5_000 },
+      additionalMs: 5_000,
+    });
+    assert.ok(!JSON.stringify(await saved()).includes("private=1"));
+
+    idleState = "active";
+    await chrome.idle.onStateChanged.dispatch("active");
+    audibleTabs = [];
+    await tick(2_000, () => chrome.tabs.onRemoved.dispatch());
+    assert.equal((await state()).days.at(-1).playback.additionalMs, 7_000);
+    assert.equal((await setPlayback(false)).playbackEnabled, false);
+    assert.equal((await state()).days.at(-1).playback.additionalMs, 7_000);
+    assert.deepEqual((await clear()).days.at(-1).playback, { sites: {}, additionalMs: 0 });
+  });
 });

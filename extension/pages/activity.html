@@ -26,9 +26,20 @@
       </div>
       <button class="btn" id="toggleTracking" type="button">Enable tracking</button>
     </section>
+    <div class="playback" id="playbackSetting" hidden>
+      <label for="trackPlayback">
+        <input type="checkbox" id="trackPlayback" aria-describedby="playbackHelp" />
+        Track background tab audio
+      </label>
+      <p class="small muted" id="playbackHelp">Counts audible tabs even if you switch apps or stop interacting. Muted playback is excluded, and tracking stops when your device locks.</p>
+    </div>
     <p class="small error" id="error" role="alert" hidden></p>
 
     <div class="report" id="report" hidden>
+      <div class="period" role="group" aria-label="Activity shown">
+        <button class="btn ghost" type="button" data-mode="focused" aria-pressed="true">Focused browsing</button>
+        <button class="btn ghost" type="button" data-mode="playback" aria-pressed="false">Browsing + tab audio</button>
+      </div>
       <section class="week" aria-labelledby="weekTitle">
         <h2 id="weekTitle">Last 7 days</h2>
         <ol class="bars" id="days"></ol>
@@ -38,7 +49,7 @@
         <div class="breakdownHead">
           <div>
             <h2 id="sitesTitle">Time by site</h2>
-            <p class="muted small" id="totalLabel">Active browsing today</p>
+            <p class="muted small" id="totalLabel">Focused browsing today</p>
           </div>
           <div class="period" role="group" aria-label="Time by site period">
             <button class="btn ghost" type="button" data-period="today" aria-pressed="true">Today</button>
@@ -48,8 +59,9 @@
 
         <div id="siteSummary" aria-live="polite">
           <p class="total num" id="total"></p>
+          <p class="small muted" id="overlapNote" hidden>Sites can overlap. The overall total counts each minute once.</p>
           <p class="small muted" id="empty" hidden>No browsing activity recorded for this period.</p>
-          <ol id="sites" class="sites" aria-label="Sites ranked by active browsing time"></ol>
+          <ol id="sites" class="sites" aria-label="Sites ranked by time"></ol>
         </div>
       </section>
 

@@ -198,6 +198,35 @@ await step("browsing activity: opens from the popup and stays off when permissio
   if (!p.isClosed()) await p.close();
 });
 
+await step("browsing activity: switches between focused time and tab audio without double-counting", async () => {
+  const day = today();
+  await store.set({ browsingActivity: {
+    enabled: false,
+    days: { [day]: { "work.test": 120_000 } },
+    playbackDays: { [day]: { sites: { "audio.test": 180_000 }, additionalMs: 60_000 } },
+  } });
+  const page = await browser.newPage();
+  try {
+    await page.goto(ext("pages/activity.html"));
+    await page.waitForSelector("#report:not([hidden])");
+    assert((await text(page, "#total")) === "2m", "focused browsing total should exclude playback");
+    assert(!(await text(page, "#sites")).includes("audio.test"), "focused browsing should exclude audio sites");
+    await page.click('[data-mode="playback"]');
+    assert((await text(page, "#total")) === "3m", "the total should add only time that did not overlap");
+    assert((await text(page, "#sites")).includes("audio.test"), "the combined view should show the audio site");
+    assert(await visible(page, "#overlapNote"), "the combined view should explain overlapping site time");
+    await page.click("#clearData");
+    await page.waitForSelector("dialog[open]");
+    await page.click('dialog button[value="clear"]');
+    await page.waitForFunction(() => document.querySelector("#report").hidden);
+    const { browsingActivity } = await store.get();
+    assert(Object.keys(browsingActivity.playbackDays).length === 0, "clear should remove audio history");
+  } finally {
+    await page.close();
+    await sw.evaluate(() => chrome.storage.local.remove("browsingActivity"));
+  }
+});
+
 // ---------------- Options ----------------
 let opt;
 await step("options: preset button selects and enables Save", async () => {
