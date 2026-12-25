@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Browsing activity · Focus</title>
+  <link rel="stylesheet" href="../shared/styles.css" />
+  <link rel="stylesheet" href="activity.css" />
+</head>
+<body>
+  <header class="brand">
+    <img src="../assets/icons/icon-32.png" alt="" width="22" height="22" />
+    <span>Focus Is All You Need</span>
+  </header>
+
+  <main>
+    <div class="intro">
+      <h1>Browsing activity</h1>
+      <p>Your browsing activity is stored only in this browser and is never sent to us or any third party.</p>
+    </div>
+
+    <section class="tracking" aria-label="Tracking controls" id="tracking" hidden>
+      <div>
+        <h2 id="trackingStatus">Tracking is off</h2>
+        <p class="muted small" id="trackingHelp"></p>
+      </div>
+      <button class="btn" id="toggleTracking" type="button">Enable tracking</button>
+    </section>
+    <div class="playback" id="playbackSetting" hidden>
+      <label for="trackPlayback">
+        <input type="checkbox" id="trackPlayback" aria-describedby="playbackHelp" />
+        Track background playback
+      </label>
+      <p class="small muted" id="playbackHelp">Counts sites playing sound while you’re in another tab or app. Tracking continues while your device is idle and pauses when it locks.</p>
+    </div>
+    <p class="small error" id="error" role="alert" hidden></p>
+
+    <div class="report" id="report" hidden>
+      <div class="period" role="group" aria-label="Activity shown">
+        <button class="btn ghost" type="button" data-mode="focused" aria-pressed="true">Focused browsing</button>
+        <button class="btn ghost" type="button" data-mode="playback" aria-pressed="false">With background playback</button>
+      </div>
+      <section class="week" aria-labelledby="weekTitle">
+        <h2 id="weekTitle">Last 7 days</h2>
+        <ol class="bars" id="days"></ol>
+      </section>
+
+      <section class="breakdown" aria-labelledby="sitesTitle">
+        <div class="breakdownHead">
+          <div>
+            <h2 id="sitesTitle">Time by site</h2>
+            <p class="muted small" id="totalLabel">Focused browsing today</p>
+          </div>
+          <div class="period" role="group" aria-label="Time by site period">
+            <button class="btn ghost" type="button" data-period="today" aria-pressed="true">Today</button>
+            <button class="btn ghost" type="button" data-period="week" aria-pressed="false">Last 7 days</button>
+          </div>
+        </div>
+
+        <div id="siteSummary" aria-live="polite">
+          <p class="total num" id="total"></p>
+          <p class="small muted" id="overlapNote" hidden>Sites can overlap. The overall total counts each minute once.</p>
+          <p class="small muted" id="empty" hidden>No browsing activity recorded for this period.</p>
+          <ol id="sites" class="sites" aria-label="Sites ranked by time"></ol>
+        </div>
+      </section>
+
+      <footer>
+        <p class="muted small">Daily site totals are kept for 7 days.</p>
+        <button class="btn ghost" id="clearData" type="button">Clear activity</button>
+      </footer>
+    </div>
+  </main>
+
+  <dialog id="clearDialog" aria-labelledby="clearTitle" aria-describedby="clearHelp">
+    <h2 id="clearTitle">Clear browsing activity?</h2>
+    <p class="muted small" id="clearHelp">This permanently deletes all saved browsing activity.</p>
+    <form class="confirmation" method="dialog">
+      <button class="btn ghost" value="cancel" autofocus>Cancel</button>
+      <button class="btn danger" value="clear">Clear activity</button>
+    </form>
+  </dialog>
+
+  <script src="../shared/common.js"></script>
+  <script src="activity.js"></script>
+</body>
+</html>

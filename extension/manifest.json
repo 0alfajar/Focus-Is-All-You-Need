@@ -5,8 +5,10 @@
   "description": "A daily allowance, a pause before you scroll, and a hard block for YouTube Shorts, Instagram Reels and TikTok.",
   "permissions": [
     "storage",
-    "scripting"
+    "scripting",
+    "alarms"
   ],
+  "optional_permissions": ["tabs", "idle"],
   "icons": {
     "16": "assets/icons/icon-16.png",
     "32": "assets/icons/icon-32.png",
@@ -14,7 +16,8 @@
     "128": "assets/icons/icon-128.png"
   },
   "background": {
-    "service_worker": "background.js"
+    "service_worker": "background.js",
+    "type": "module"
   },
   "action": {
     "default_popup": "pages/popup.html",

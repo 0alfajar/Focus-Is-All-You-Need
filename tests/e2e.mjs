@@ -179,6 +179,56 @@ await step("popup: Settings button opens options page", async () => {
   if (!p.isClosed()) await p.close();
 });
 
+await step("browsing activity: opens from the popup and stays off when permission is declined", async () => {
+  const p = await browser.newPage();
+  await p.goto(ext("pages/popup.html"));
+  const opened = browser.waitForTarget((target) => target.url() === ext("pages/activity.html"), { timeout: 5000 });
+  await p.click("#activity");
+  const activity = await (await opened).page();
+  await activity.waitForSelector("#tracking:not([hidden])");
+  assert((await text(activity, "#trackingStatus")) === "Tracking is off", "tracking must start off");
+  assert((await text(activity, ".intro p")).includes("never sent to us or any third party"), "privacy statement is visible");
+  assert(!(await visible(activity, "#report")), "there should be no report before opt-in");
+  // The browser's own permission prompt is outside the page.
+  await activity.evaluate(() => { chrome.permissions.request = async () => false; });
+  await activity.click("#toggleTracking");
+  await activity.waitForSelector("#error:not([hidden])");
+  assert(!(await store.get()).browsingActivity, "declining permission must not create a tracking record");
+  await activity.close();
+  if (!p.isClosed()) await p.close();
+});
+
+await step("browsing activity: switches between focused browsing and background playback without double-counting", async () => {
+  const day = today();
+  await store.set({ browsingActivity: {
+    enabled: false,
+    days: { [day]: { "work.test": 120_000 } },
+    playbackDays: { [day]: { sites: { "audio.test": 180_000 }, additionalMs: 60_000 } },
+  } });
+  const page = await browser.newPage();
+  try {
+    await page.goto(ext("pages/activity.html"));
+    await page.waitForSelector("#report:not([hidden])");
+    assert((await text(page, "#total")) === "2m", "focused browsing total should exclude playback");
+    assert(!(await text(page, "#sites")).includes("audio.test"), "focused browsing should exclude audio sites");
+    assert((await text(page, '[data-mode="focused"]')) === "Focused browsing", "focused view label");
+    assert((await text(page, '[data-mode="playback"]')) === "With background playback", "combined view label");
+    await page.click('[data-mode="playback"]');
+    assert((await text(page, "#total")) === "3m", "the total should add only time that did not overlap");
+    assert((await text(page, "#sites")).includes("audio.test"), "the combined view should show the audio site");
+    assert(await visible(page, "#overlapNote"), "the combined view should explain overlapping site time");
+    await page.click("#clearData");
+    await page.waitForSelector("dialog[open]");
+    await page.click('dialog button[value="clear"]');
+    await page.waitForFunction(() => document.querySelector("#report").hidden);
+    const { browsingActivity } = await store.get();
+    assert(Object.keys(browsingActivity.playbackDays).length === 0, "clear should remove audio history");
+  } finally {
+    await page.close();
+    await sw.evaluate(() => chrome.storage.local.remove("browsingActivity"));
+  }
+});
+
 // ---------------- Options ----------------
 let opt;
 await step("options: preset button selects and enables Save", async () => {

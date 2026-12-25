@@ -9,7 +9,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "test": "node tests/e2e.mjs extension"
+    "test": "node --test tests/browsing-activity.test.js && node tests/e2e.mjs extension"
   },
   "devDependencies": {
     "puppeteer": "^24.0.0"
